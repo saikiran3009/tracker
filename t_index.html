@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus — Daily Productivity</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Ambient background -->
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Success Burst Overlay -->
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-burst">
+      <div class="burst-ring r1"></div>
+      <div class="burst-ring r2"></div>
+      <div class="burst-ring r3"></div>
+      <div class="burst-icon">✓</div>
+    </div>
+  </div>
+
+  <!-- All Done Overlay -->
+  <div class="all-done-overlay" id="allDoneOverlay">
+    <div class="all-done-card">
+      <div class="all-done-emoji">🎉</div>
+      <h2>All Done!</h2>
+      <p>Every task completed. Your streak continues.</p>
+      <button class="btn-primary" onclick="document.getElementById('allDoneOverlay').classList.remove('show')">Keep Going</button>
+    </div>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Task</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Task Title</label>
+          <input type="text" id="taskTitleInput" placeholder="What needs to be done?" maxlength="80" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="taskCategory">
+              <option value="Health">🏃 Health</option>
+              <option value="Work">💼 Work</option>
+              <option value="Learning">📚 Learning</option>
+              <option value="Personal">🌿 Personal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="taskPriority">
+              <option value="high">🔴 High</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="low">🟢 Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Time Estimate (minutes, optional)</label>
+          <input type="number" id="taskTime" placeholder="e.g. 30" min="1" max="480" />
+        </div>
+        <div class="form-group">
+          <label>Recurring daily?</label>
+          <div class="toggle-row">
+            <span>Auto-add every day</span>
+            <label class="toggle">
+              <input type="checkbox" id="taskRecurring" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveTask()">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">Focus</span>
+      </div>
+      <div class="header-date" id="headerDate"></div>
+      <div class="header-actions">
+        <button class="icon-btn" id="settingsBtn" title="Settings" onclick="openSettings()">⚙</button>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="quote-card" id="quoteCard">
+        <span class="quote-icon">"</span>
+        <p id="quoteText">Loading your daily motivation...</p>
+        <span class="quote-author" id="quoteAuthor"></span>
+      </div>
+    </section>
+
+    <!-- Stats Row -->
+    <section class="stats-row">
+      <div class="stat-card streak-card">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-info">
+          <span class="stat-value" id="currentStreak">0</span>
+          <span class="stat-label">Current Streak</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-info">
+          <span class="stat-value" id="longestStreak">0</span>
+          <span class="stat-label">Best Streak</span>
+        </div>
+      </div>
+      <div class="stat-card timer-card" id="timerCard">
+        <div class="stat-icon" id="timerIcon">⏱</div>
+        <div class="stat-info">
+          <span class="stat-value" id="countdown">—</span>
+          <span class="stat-label">Until 11 PM</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress Section -->
+    <section class="progress-section">
+      <div class="progress-header">
+        <span class="progress-label">Today's Progress</span>
+        <span class="progress-fraction" id="progressFraction">0 / 0</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </section>
+
+    <!-- Task Section -->
+    <section class="task-section">
+      <div class="task-section-header">
+        <h2 class="section-title">Tasks</h2>
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-filter="all" onclick="setFilter(this,'all')">All</button>
+          <button class="filter-tab" data-filter="pending" onclick="setFilter(this,'pending')">Pending</button>
+          <button class="filter-tab" data-filter="done" onclick="setFilter(this,'done')">Done</button>
+        </div>
+        <button class="btn-add" onclick="openModal()">+ Add</button>
+      </div>
+
+      <div class="task-list" id="taskList">
+        <!-- Tasks injected here -->
+      </div>
+
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🌅</div>
+        <p>No tasks yet. Add your first task or load defaults.</p>
+        <button class="btn-ghost" onclick="loadDefaultTasks()">Load Default Tasks</button>
+      </div>
+    </section>
+
+    <!-- Daily Stats -->
+    <section class="daily-stats-section">
+      <h2 class="section-title">Today's Stats</h2>
+      <div class="daily-stats-grid">
+        <div class="daily-stat">
+          <span class="ds-value" id="dsCompleted">0</span>
+          <span class="ds-label">Completed</span>
+        </div>
+        <div class="daily-stat">
+          <span class="ds-value" id="dsPending">0</span>
+          <span class="ds-label">Pending</span>
+        </div>
+        <div class="daily-stat">
+          <span class="ds-value" id="dsPct">0%</span>
+          <span class="ds-label">Completion</span>
+        </div>
+        <div class="daily-stat">
+          <span class="ds-value" id="dsTime">—</span>
+          <span class="ds-label">Time Left</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Section -->
+    <section class="history-section">
+      <h2 class="section-title">Recent History</h2>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <!-- Setup Banner (shown if email not configured) -->
+    <section class="setup-banner" id="setupBanner">
+      <div class="setup-inner">
+        <span class="setup-icon">📧</span>
+        <div class="setup-text">
+          <strong>Email Reports Not Configured</strong>
+          <span>Add your Google Apps Script URL to enable weekly reports & deadline alerts.</span>
+        </div>
+        <button class="btn-ghost small" onclick="openSettings()">Configure</button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Focus — Built for consistency. © 2025</span>
+    </footer>
+
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="settings-overlay" id="settingsOverlay" onclick="closeSettingsOutside(event)">
+    <div class="settings-panel">
+      <div class="settings-header">
+        <h3>Settings</h3>
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-group">
+          <h4>Email Notifications</h4>
+          <div class="form-group">
+            <label>Google Apps Script Web App URL</label>
+            <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/..." />
+          </div>
+          <div class="form-group">
+            <label>Your Email Address</label>
+            <input type="email" id="userEmail" placeholder="you@example.com" />
+          </div>
+        </div>
+        <div class="settings-group">
+          <h4>Predefined Recurring Tasks</h4>
+          <p class="settings-note">These auto-populate at midnight each day.</p>
+          <div id="recurringList" class="recurring-list"></div>
+        </div>
+        <div class="settings-group">
+          <h4>Data</h4>
+          <button class="btn-ghost danger" onclick="clearAllData()">Clear All Data</button>
+          <button class="btn-ghost" onclick="exportData()">Export JSON</button>
+        </div>
+      </div>
+      <div class="settings-footer">
+        <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
